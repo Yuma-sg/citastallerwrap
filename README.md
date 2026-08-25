@@ -27,19 +27,39 @@ fijo.
 ## Stack
 
 - Next.js (App Router) + TypeScript + Tailwind CSS
-- Prisma ORM 7 + SQLite (`@prisma/adapter-better-sqlite3`) — base de datos en un solo archivo,
-  fácil de respaldar y mover.
+- Prisma ORM 7 + PostgreSQL (`@prisma/adapter-pg`) — funciona con cualquier proveedor de Postgres
+  (Vercel Postgres, Neon, Supabase, Railway, Prisma Postgres, etc.).
 - Server Actions para todas las mutaciones (crear cita, editar cotización, cambiar estatus, editar
   tarifario).
 
 ## Cómo correrlo
 
+1. Ten una base de datos Postgres a la mano (local o en la nube) y pon su connection string en
+   `.env` como `DATABASE_URL`.
+
 ```bash
 npm install
-npx prisma migrate dev   # crea prisma/dev.db con el esquema
+npx prisma migrate dev   # crea el esquema en la base de datos
 npm run db:seed          # carga el tarifario inicial (materiales, superficies, zonas, extras)
 npm run dev              # http://localhost:3000
 ```
+
+## Publicarlo en vivo (deploy)
+
+La app es un Next.js estándar con Prisma/Postgres, así que corre en cualquier hosting que soporte
+Next.js (Vercel, Prisma Compute, Railway, etc.). Pasos generales:
+
+1. Crea una base de datos Postgres en el proveedor que prefieras (por ejemplo, desde el dashboard
+   de Vercel → Storage → Postgres, o Neon, o Prisma Postgres). Copia su connection string.
+2. Conecta el repositorio de GitHub a la plataforma de hosting (importar proyecto).
+3. Define la variable de entorno `DATABASE_URL` en esa plataforma con la connection string del
+   paso 1.
+4. Corre `npx prisma migrate deploy` apuntando a esa base (una vez, para crear las tablas) y
+   `npm run db:seed` para cargar el tarifario inicial.
+5. Despliega. La plataforma te dará una URL pública para mostrarle al taller.
+
+Esto requiere una cuenta en la plataforma de hosting y en el proveedor de Postgres — son pasos que
+solo el dueño del proyecto puede hacer (no se pueden automatizar sin sus credenciales).
 
 ## Estructura relevante
 
@@ -54,7 +74,3 @@ npm run dev              # http://localhost:3000
 
 - Los precios del seed son de referencia (MXN) y deben ajustarse desde `/tarifario` a los precios
   reales del taller antes de usarse en producción.
-- La base de datos es un archivo SQLite local (`dev.db`, ignorado por git). Para un uso real con
-  varios usuarios simultáneos conviene migrar a Postgres (Prisma lo soporta cambiando el
-  `datasource` y el adapter), pero para validar el producto con el taller esto corre sin
-  infraestructura adicional.
