@@ -1,0 +1,126 @@
+// Prisma schema — Carflow: control de citas y cotizador de wraps
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum AppointmentStatus {
+  PENDIENTE
+  CONFIRMADA
+  EN_PROCESO
+  COMPLETADA
+  CANCELADA
+}
+
+enum QuoteStatus {
+  BORRADOR
+  ENVIADA
+  APROBADA
+  RECHAZADA
+}
+
+// Categoría de catálogo de precios: cómo se usa el item dentro del cotizador
+enum CatalogCategory {
+  MATERIAL // precio por m2 según calidad de vinil/PPF
+  SUPERFICIE // m2 estimados de vinil por tamaño de vehículo (cobertura total)
+  ZONA // precio fijo por zona del vehículo (cobertura parcial)
+  EXTRA // cargos adicionales (diseño, desmontaje, urgencia, etc.)
+}
+
+model Client {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String
+  email     String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  vehicles     Vehicle[]
+  appointments Appointment[]
+}
+
+model Vehicle {
+  id        String   @id @default(cuid())
+  brand     String
+  model     String
+  year      Int?
+  color     String?
+  plate     String?
+  // tamaño usado para estimar m2 de vinil en cobertura total
+  size      String // COMPACTO | SEDAN | SUV_PICKUP | VAN_GRANDE
+  clientId  String
+  createdAt DateTime @default(now())
+
+  client       Client        @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+}
+
+model Appointment {
+  id          String            @id @default(cuid())
+  date        DateTime
+  status      AppointmentStatus @default(PENDIENTE)
+  notes       String?
+  // qué busca el cliente (para armar la cotización si no hay paquete fijo)
+  workType    String // tipo de trabajo: wrap completo, parcial, cambio de color, PPF, decoración
+  coverage    String // FULL | PARCIAL
+  material    String? // id del item de catálogo MATERIAL elegido
+  finish      String? // acabado: mate, brillante, satinado, cromado, etc.
+  zones       String? // JSON stringify de zonas elegidas (para cobertura parcial)
+  extras      String? // JSON stringify de ids de extras elegidos
+  designNotes String? // referencias, colores, inspiración del cliente
+  clientId    String
+  vehicleId   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  client  Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  vehicle Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  quote   Quote?
+}
+
+model Quote {
+  id            String      @id @default(cuid())
+  status        QuoteStatus @default(BORRADOR)
+  subtotal      Float
+  taxRate       Float       @default(0.16)
+  total         Float
+  validUntil    DateTime?
+  appointmentId String      @unique
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  items       QuoteItem[]
+}
+
+model QuoteItem {
+  id          String  @id @default(cuid())
+  description String
+  quantity    Float
+  unit        String // m2, pieza, servicio
+  unitPrice   Float
+  total       Float
+  quoteId     String
+
+  quote Quote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+}
+
+// Tarifario editable: precios base para armar cotizaciones cuando no hay paquete fijo
+model CatalogItem {
+  id        String          @id @default(cuid())
+  category  CatalogCategory
+  key       String          @unique // identificador estable usado por el cotizador
+  label     String
+  price     Float
+  unit      String // m2, pieza, servicio
+  // solo aplica a MATERIAL: referencia informativa de calidad
+  active    Boolean         @default(true)
+  sortOrder Int             @default(0)
+}
