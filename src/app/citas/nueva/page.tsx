@@ -1,6 +1,8 @@
 import { getCatalogByCategory } from "@/lib/data";
 import NuevaCitaForm from "@/components/NuevaCitaForm";
 
+export const dynamic = "force-dynamic";
+
 export default async function NuevaCitaPage() {
   const catalog = await getCatalogByCategory();
 

@@ -2,6 +2,8 @@ import { getCatalogByCategory } from "@/lib/data";
 import { updateCatalogItem } from "@/lib/actions";
 import type { CatalogItemLike } from "@/lib/quote";
 
+export const dynamic = "force-dynamic";
+
 export default async function TarifarioPage() {
   const catalog = await getCatalogByCategory();
 

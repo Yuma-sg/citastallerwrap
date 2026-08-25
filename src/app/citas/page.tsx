@@ -2,6 +2,8 @@ import Link from "next/link";
 import { getAppointments } from "@/lib/data";
 import { formatDate, formatMoney, APPOINTMENT_STATUS_LABELS, STATUS_COLORS } from "@/lib/format";
 
+export const dynamic = "force-dynamic";
+
 export default async function CitasPage() {
   const appointments = await getAppointments();
 
